@@ -1,1 +1,278 @@
 
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050208">
+<title>ASCII Rose</title>
+<style>
+*{box-sizing:border-box}
+html,body{
+  width:100%;
+  height:100%;
+  margin:0;
+  overflow:hidden;
+  background:#050208;
+}
+body{display:grid;place-items:center}
+canvas{
+  display:block;
+  width:100%;
+  height:100%;
+}
+</style>
+</head>
+<body>
+<canvas id="flower"></canvas>
+<script>
+(() => {
+'use strict';
+
+const canvas=document.getElementById('flower');
+const ctx=canvas.getContext('2d');
+if(!ctx)return;
+
+let width=0,height=0,pixelRatio=1;
+
+const pink='＊✿✧+*.:;abcdefABCDEF0123456789';
+const white='+.:*✧░▒';
+const green='░▒▓.:+*';
+const TAU=Math.PI*2;
+
+function resize(){
+  const vv=window.visualViewport;
+  width=vv?vv.width:window.innerWidth;
+  height=vv?vv.height:window.innerHeight;
+  pixelRatio=Math.min(window.devicePixelRatio||1,2);
+
+  canvas.width=Math.round(width*pixelRatio);
+  canvas.height=Math.round(height*pixelRatio);
+  ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+}
+
+function glyph(x,y,size,color,alpha,char){
+  ctx.globalAlpha=alpha;
+  ctx.fillStyle=color;
+  ctx.font=`${Math.max(1,size)}px monospace`;
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(char,x,y);
+}
+
+function petal(cx,cy,angle,ring,length,w,scale,time,seed,layer){
+  const steps=20;
+  const across=10;
+  const rx=Math.cos(angle);
+  const ry=Math.sin(angle);
+  const tx=-ry;
+  const ty=rx;
+
+  for(let i=1;i<steps;i++){
+    const t=i/steps;
+    const half=Math.pow(Math.sin(Math.PI*t),0.8)*w*scale;
+    const reach=length*scale*t;
+    const curl=Math.sin(t*Math.PI)*(layer===0?7:3)*scale;
+
+    for(let j=0;j<=across;j++){
+      const u=j/across*2-1;
+      const side=u*half;
+      const wave=Math.sin(time*1.2+seed+t*5+u*2)*scale;
+
+      const x=cx+rx*(ring*scale+reach+curl+wave)+tx*side;
+      const y=cy+ry*(ring*scale+reach+curl+wave)+ty*side;
+
+      const highlight=(i*3+j*5+seed)%15===0;
+      const edge=Math.abs(u)>0.8;
+
+      let color;
+      if(highlight)color='#ffe4f3';
+      else if(edge)color='#ff9bd5';
+      else if(layer===0)color='#c51c69';
+      else if(layer===1)color='#e52b83';
+      else color='#ff5baa';
+
+      const set=highlight?white:pink;
+      const index=(i*11+j*7+seed*3)%set.length;
+      const shimmer=Math.sin(time+i*.3+j*.4)*.5+.5;
+
+      glyph(x,y,(7+shimmer*2)*scale,color,
+        .6+shimmer*.3,set[index]);
+    }
+  }
+}
+
+function spiral(cx,cy,scale,time){
+  for(let p=0;p<6;p++){
+    const a=p/6*TAU+time*.025;
+    petal(cx,cy,a,1.5,32+(p%3)*4,12,
+      scale,time,p+31,0);
+  }
+
+  for(let i=0;i<30;i++){
+    const a=i*.48+time*.1;
+    const r=i/30*12*scale;
+    glyph(cx+Math.cos(a)*r,
+      cy+Math.sin(a)*r*.78,
+      9*scale,
+      i%4===0?'#fff0f8':'#ff75bb',
+      .9,'0O@*+.:#'[i%7]);
+  }
+}
+
+function leaf(x,y,angle,scale,time,seed){
+  const length=94*scale;
+  const steps=18;
+  const across=8;
+  const a=angle+Math.sin(time+seed)*.02;
+  const rx=Math.cos(a),ry=Math.sin(a);
+  const tx=-ry,ty=rx;
+
+  for(let i=1;i<steps;i++){
+    const t=i/steps;
+    const half=Math.sin(Math.PI*t)*22*scale;
+
+    for(let j=0;j<=across;j++){
+      const u=j/across*2-1;
+      const side=u*half;
+      const px=x+rx*length*t+tx*side;
+      const py=y+ry*length*t+ty*side;
+
+      const color=Math.abs(u)<.16?'#b0ffca':
+        Math.abs(u)>.75?'#398f5c':'#70d99a';
+
+      glyph(px,py,8*scale,color,.8,
+        green[(i*5+j*3+seed)%green.length]);
+    }
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.quadraticCurveTo(
+    x+rx*length*.45,y+ry*length*.45,
+    x+rx*length,y+ry*length
+  );
+  ctx.strokeStyle='#b0ffca';
+  ctx.lineWidth=Math.max(.8,scale);
+  ctx.globalAlpha=.8;
+  ctx.stroke();
+  ctx.globalAlpha=1;
+}
+
+function stem(cx,cy,scale,time,bottom){
+  const sway=Math.sin(time*.7)*4*scale;
+  const start=cy+88*scale;
+  const end=bottom;
+  const curve=cx+sway;
+  const control=cx-12*scale+sway*.5;
+
+  ctx.beginPath();
+  ctx.moveTo(cx,start);
+  ctx.bezierCurveTo(
+    control,cy+185*scale,
+    curve+15*scale,cy+255*scale,
+    curve,end
+  );
+
+  const grad=ctx.createLinearGradient(cx,start,curve,end);
+  grad.addColorStop(0,'#a2f5b5');
+  grad.addColorStop(.45,'#48bd78');
+  grad.addColorStop(1,'#236b40');
+
+  ctx.strokeStyle=grad;
+  ctx.lineWidth=Math.max(3,6*scale);
+  ctx.lineCap='round';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(cx-scale,start);
+  ctx.bezierCurveTo(
+    control-2*scale,cy+185*scale,
+    curve+12*scale,cy+255*scale,
+    curve-scale,end
+  );
+  ctx.strokeStyle='#b7ffc8';
+  ctx.lineWidth=Math.max(.8,1.2*scale);
+  ctx.globalAlpha=.6;
+  ctx.stroke();
+  ctx.globalAlpha=1;
+
+  leaf(cx-5*scale,cy+145*scale,
+    Math.PI*.88,scale*.85,time,21);
+
+  leaf(cx+3*scale+sway*.4,cy+210*scale,
+    Math.PI*.12,scale*.78,time,22);
+
+  for(let i=0;i<3;i++){
+    const t=.35+i*.19;
+    const sy=start+(end-start)*t;
+    const sx=cx+sway*t-3*scale;
+    const dir=i%2===0?-1:1;
+
+    ctx.beginPath();
+    ctx.moveTo(sx,sy);
+    ctx.lineTo(sx+dir*10*scale,sy-8*scale);
+    ctx.strokeStyle='#80d99c';
+    ctx.lineWidth=Math.max(1,2*scale);
+    ctx.stroke();
+  }
+}
+
+function draw(ms){
+  const time=ms/1000;
+
+  ctx.clearRect(0,0,width,height);
+  ctx.fillStyle='#050208';
+  ctx.fillRect(0,0,width,height);
+
+  const mobile=width<800;
+
+  // Масштаб под компактные вертикальные экраны
+  const scale=mobile
+    ?Math.min(width/430,height/780)
+    :Math.min(width,height)/520;
+
+  const cx=width/2;
+  const cy=height*(mobile?.29:.34);
+  const sway=Math.sin(time*.42)*.022;
+
+  const layers=[
+    {count:9,ring:8,length:112,w:43,size:1},
+    {count:8,ring:5,length:91,w:36,size:.88},
+    {count:7,ring:2,length:67,w:27,size:.73}
+  ];
+
+  for(let l=0;l<layers.length;l++){
+    const cfg=layers[l];
+
+    for(let p=0;p<cfg.count;p++){
+      const angle=p/cfg.count*TAU+l*.31+sway;
+      const len=cfg.length*(.92+.08*Math.sin(p*2.4));
+
+      petal(cx,cy,angle,cfg.ring,len,cfg.w,
+        scale*cfg.size,time,p+l*17,l);
+    }
+  }
+
+  spiral(cx,cy,scale,time);
+
+  stem(cx,cy,scale,time,
+    Math.min(height*.94,cy+390*scale));
+
+  ctx.globalAlpha=1;
+  requestAnimationFrame(draw);
+}
+
+window.addEventListener('resize',resize,{passive:true});
+
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',resize);
+}
+
+resize();
+requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
+
