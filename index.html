@@ -137,12 +137,14 @@ function animate(){
       x:p.x*bloom+Math.sin(time+p.phase)*1.5,
       y:p.y*bloom+Math.cos(time*.7+p.phase)*1.5
     };
+   ctx.font = ${size}px monospace;
+ctx.textAlign = "center";
 
-    const q=project(moving,angle);
+const isWhite = p.pink < 0.17;
 
-    const brightness=.55+.45*(wave+1)/2;
-    const size=Math.max(5,p.size*10*q.scale);
-
+const color = isWhite
+  ? rgba(255,235,255,${brightness})
+  : rgba(255,${Math.floor(10+wave*15)},${Math.floor(115+brightness*110)},${brightness});
     ctx.font=${size}px monospace;
     ctx.textAlign="center";
 
