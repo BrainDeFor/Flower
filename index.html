@@ -294,14 +294,9 @@
     ctx.fillStyle = '#050208';
     ctx.fillRect(0, 0, width, height);
 
-    const isMobile = width < 800;
-
-const scale = isMobile
-  ? Math.min(width / 430, height / 780)
-  : Math.min(width, height) / 520;
-
+    const scale = Math.min(width, height) / 520;
 const cx = width / 2;
-const cy = height * (isMobile ? 0.31 : 0.34);
+const cy = height * 0.34;
     const sway = Math.sin(time * 0.45) * 0.025;
 
     // Три перекрывающихся слоя лепестков
