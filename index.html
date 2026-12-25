@@ -135,9 +135,8 @@ function animate(){
     const moving={
       ...p,
       x:p.x*bloom+Math.sin(time+p.phase)*1.5,
-      y:p.y*bloom+Math.cos(time*.7+p.phase)*1.5
-    };
-   ctx.font = ${size}px monospace;
+      y:p.y*bloom+Math.cos(time*.7+p.phase)*1.5};
+ctx.font = ${size}px monospace;
 ctx.textAlign = "center";
 
 const isWhite = p.pink < 0.17;
